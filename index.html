@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a1a">
+<title>로또 최적화 v3</title>
+<style>
+  @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css');
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{font-family:'Pretendard',-apple-system,BlinkMacSystemFont,sans-serif;background:linear-gradient(145deg,#0a0a1a 0%,#111128 40%,#1a0a2e 100%);color:#e2e8f0;min-height:100vh;min-height:100dvh;overflow-x:hidden}
+  .ctn{max-width:480px;margin:0 auto;padding:16px 16px 80px}
+
+  /* Header */
+  .hdr{text-align:center;padding:20px 0 12px}
+  .badge{display:inline-block;padding:4px 12px;border-radius:20px;font-size:10px;font-weight:600;letter-spacing:.5px;background:rgba(139,92,246,.12);color:#A78BFA;border:1px solid rgba(139,92,246,.2);margin-bottom:8px}
+  .hdr h1{font-size:26px;font-weight:900;letter-spacing:-.5px;background:linear-gradient(135deg,#F59E0B,#EF4444,#8B5CF6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+  .hdr .sub{font-size:11px;opacity:.4;margin-top:4px}
+
+  /* Week info */
+  .wk{text-align:center;margin-bottom:16px;padding:10px 16px;border-radius:12px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.15)}
+  .wk .wl{font-size:15px;font-weight:800;color:#FCD34D}
+  .wk .ws{font-size:11px;opacity:.4;margin-top:3px}
+  .wk .wn{font-size:10px;opacity:.2;margin-top:4px}
+
+  /* Tabs */
+  .tabs{display:flex;gap:6px;padding:4px;background:rgba(255,255,255,.03);border-radius:14px;margin-bottom:18px}
+  .tbtn{flex:1;padding:10px 6px;border-radius:10px;font-size:12px;font-weight:600;border:none;background:transparent;color:#64748B;cursor:pointer;transition:all .25s}
+  .tbtn.on{background:linear-gradient(135deg,rgba(139,92,246,.25),rgba(99,102,241,.25));color:#E2E8F0;border:1px solid rgba(139,92,246,.2)}
+
+  /* Card */
+  .cd{background:linear-gradient(160deg,rgba(255,255,255,.04),rgba(255,255,255,.01));border:1px solid rgba(255,255,255,.06);border-radius:18px;padding:18px;margin-bottom:12px}
+
+  /* Toggle switch */
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-radius:14px;margin-bottom:14px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06)}
+  .toggle-row .tl{font-size:13px;font-weight:700}
+  .toggle-row .td{font-size:10px;opacity:.4;margin-top:2px}
+  .switch{position:relative;width:48px;height:26px;flex-shrink:0;margin-left:12px}
+  .switch input{opacity:0;width:0;height:0}
+  .slider{position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:#333;border-radius:26px;transition:.3s}
+  .slider:before{position:absolute;content:"";height:20px;width:20px;left:3px;bottom:3px;background:#888;border-radius:50%;transition:.3s}
+  input:checked+.slider{background:linear-gradient(135deg,#F59E0B,#EF4444)}
+  input:checked+.slider:before{transform:translateX(22px);background:#fff}
+
+  /* Combo selector */
+  .csel{display:flex;gap:8px;margin-bottom:16px;overflow-x:auto;padding-bottom:6px}
+  .csel::-webkit-scrollbar{display:none}
+  .cbtn{flex-shrink:0;padding:8px 18px;border-radius:12px;font-size:13px;font-weight:700;border:1px solid rgba(255,255,255,.04);background:rgba(255,255,255,.03);color:#94A3B8;cursor:pointer;transition:all .2s}
+  .cbtn.on{background:linear-gradient(135deg,rgba(245,158,11,.2),rgba(239,68,68,.2));border-color:rgba(245,158,11,.35);color:#FCD34D}
+
+  /* Balls */
+  .brow{display:flex;justify-content:center;gap:10px;margin:22px 0}
+  .bl{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800;box-shadow:0 0 16px var(--rc,rgba(0,0,0,.15)),0 3px 8px rgba(0,0,0,.2);border:2px solid var(--rc,#666);transition:transform .3s}
+  .bl:active{transform:scale(.9)}
+  .bl-s{width:32px;height:32px;font-size:11px;font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+  .bl.y{background:radial-gradient(circle at 35% 35%,#FDE68A,#F59E0B);color:#92400E;--rc:rgba(245,158,11,.4)}
+  .bl.b{background:radial-gradient(circle at 35% 35%,#93C5FD,#3B82F6);color:#1E3A5F;--rc:rgba(59,130,246,.4)}
+  .bl.r{background:radial-gradient(circle at 35% 35%,#FCA5A5,#EF4444);color:#7F1D1D;--rc:rgba(239,68,68,.4)}
+  .bl.g{background:radial-gradient(circle at 35% 35%,#A7F3D0,#10B981);color:#065F46;--rc:rgba(16,185,129,.4)}
+  .bl.p{background:radial-gradient(circle at 35% 35%,#C4B5FD,#8B5CF6);color:#4C1D95;--rc:rgba(139,92,246,.4)}
+
+  /* Stats */
+  .sgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .sbox{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.05);border-radius:10px;padding:10px;text-align:center}
+  .sbox .sl{font-size:10px;opacity:.35;margin-bottom:2px}
+  .sbox .sv{font-size:16px;font-weight:800}
+  .sbox .sd{font-size:9px;opacity:.2;margin-top:2px}
+
+  .sbig{text-align:right}
+  .sbig .sn{font-size:26px;font-weight:900;color:#34D399}
+  .sbig .sl2{font-size:10px;opacity:.35}
+
+  /* Bars */
+  .bar-t{width:100%;height:10px;border-radius:6px;background:#1a1a2e;overflow:hidden}
+  .bar-f{height:100%;border-radius:6px;transition:width .8s}
+  .bar-f.red{background:linear-gradient(90deg,rgba(239,68,68,.5),#EF4444)}
+  .bar-f.grn{background:linear-gradient(90deg,rgba(16,185,129,.5),#10B981)}
+
+  /* Compare items */
+  .ci{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .ci .bm{display:flex;gap:3px;flex-shrink:0}
+  .ci .inf{flex:1;min-width:0}
+  .ci .it{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+  .ci .tg{font-size:11px;opacity:.45}
+  .ci .ml{font-size:11px;font-weight:700;color:#F59E0B}
+
+  /* Heatmap */
+  .hmap{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;max-width:300px;margin:0 auto}
+  .hc{aspect-ratio:1;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;box-shadow:inset 0 1px 2px rgba(255,255,255,.12);transition:transform .15s}
+  .hc:active{transform:scale(1.15)}
+  .lgd{display:flex;justify-content:space-between;margin-top:12px;font-size:10px;opacity:.4}
+  .lgd-d{width:10px;height:10px;border-radius:3px;display:inline-block;vertical-align:middle;margin-right:3px}
+
+  /* Rankings */
+  .ri{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+  .ri .bw{flex:1}
+  .ri .sc{font-size:10px;font-family:monospace;opacity:.4;width:36px;text-align:right}
+
+  /* Compare rows */
+  .cr{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;margin-bottom:8px}
+  .cr.bad{background:rgba(239,68,68,.04)}.cr.good{background:rgba(16,185,129,.04)}
+  .cr .bm{display:flex;gap:3px;flex-shrink:0}
+  .cr .mt{flex:1;display:flex;justify-content:space-between;align-items:center}
+  .cr .mn{font-size:11px;opacity:.45}
+  .cr .mv{font-size:13px;font-weight:800}
+  .cr .mv.red{color:#EF4444}.cr .mv.grn{color:#34D399}
+
+  .divd{display:flex;align-items:center;gap:10px;margin:16px 0}
+  .divd .ln{flex:1;height:1px;background:rgba(255,255,255,.08)}
+  .divd .tx{font-size:11px;opacity:.25}
+
+  .hlbox{text-align:center;padding:18px;border-radius:14px;margin-top:16px;background:rgba(139,92,246,.07);border:1px solid rgba(139,92,246,.15)}
+  .hlbox .bn{font-size:42px;font-weight:900;color:#FCD34D}
+  .hlbox .cp{font-size:10px;opacity:.3;margin-top:4px}
+
+  /* Buttons */
+  .rbtn{display:block;width:100%;padding:13px;border-radius:14px;font-size:14px;font-weight:700;border:none;cursor:pointer;margin-bottom:12px;background:linear-gradient(135deg,#F59E0B33,#EF444433);border:1px solid rgba(245,158,11,.3);color:#FCD34D;transition:all .2s}
+  .rbtn:active{transform:scale(.98);opacity:.8}
+  .sbtn{display:block;width:100%;padding:10px;border-radius:12px;font-size:12px;font-weight:600;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);color:#94A3B8;cursor:pointer;margin-bottom:12px}
+
+  .stog{width:100%;padding:12px;border-radius:14px;font-size:13px;font-weight:600;border:1px solid rgba(139,92,246,.2);background:rgba(255,255,255,.03);color:#A78BFA;cursor:pointer;margin-bottom:12px}
+  .stog:active{background:rgba(139,92,246,.15)}
+
+  .sc h4{font-size:13px;font-weight:700;margin-bottom:8px}
+  .sc h4.do{color:#34D399}.sc h4.dn{color:#EF4444}
+  .sc p{font-size:12px;opacity:.6;margin-bottom:4px;line-height:1.5}
+  .sw{margin-top:12px;padding:12px;border-radius:10px;background:rgba(245,158,11,.07);border:1px solid rgba(245,158,11,.15);font-size:11px;color:#FCD34D;line-height:1.5}
+
+  .mth p{font-size:11px;opacity:.4;margin-bottom:5px;line-height:1.5}
+  .mth .nt{opacity:.2;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.05)}
+
+  .bgrd{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .bcd{background:rgba(255,255,255,.03);border-radius:10px;padding:10px}
+  .bcd .nm{font-size:11px;font-weight:700;margin-bottom:3px}
+  .bcd .dt{font-size:10px;opacity:.45}
+
+  .hcd{margin-bottom:10px;padding:12px;border-radius:14px;background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.05)}
+  .hcd .hw{font-size:11px;opacity:.35;margin-bottom:8px}
+
+  .ftr{text-align:center;padding:20px 0;font-size:10px;opacity:.15}
+  .hidden{display:none}
+  .fb{display:flex;justify-content:space-between;align-items:center}
+
+  /* Mode indicator */
+  .mode-ind{text-align:center;margin-bottom:4px}
+  .mode-tag{display:inline-block;padding:3px 10px;border-radius:8px;font-size:10px;font-weight:600}
+  .mode-tag.base{background:rgba(59,130,246,.15);color:#93C5FD;border:1px solid rgba(59,130,246,.2)}
+  .mode-tag.payout{background:rgba(245,158,11,.15);color:#FCD34D;border:1px solid rgba(245,158,11,.2)}
+</style>
+</head>
+<body>
+<div class="ctn">
+  <div class="hdr">
+    <div class="badge">STATISTICAL FILTER + DELTA SYSTEM</div>
+    <h1>로또 최적화 v3</h1>
+    <div class="sub">통계 필터 + 델타 시스템 기반 번호 생성</div>
+  </div>
+
+  <div class="wk">
+    <div class="wl" id="wl"></div>
+    <div class="ws" id="ws"></div>
+    <div class="wn">매주 월요일 자동 갱신</div>
+  </div>
+
+  <!-- Payout toggle -->
+  <div class="toggle-row">
+    <div>
+      <div class="tl">💰 배당 최적화</div>
+      <div class="td">ON: 비인기 번호 가중 → 당첨 시 배당금 ↑</div>
+    </div>
+    <label class="switch">
+      <input type="checkbox" id="payoutToggle" onchange="onToggle()">
+      <span class="slider"></span>
+    </label>
+  </div>
+
+  <div class="mode-ind"><span class="mode-tag base" id="modeTag">📊 통계+델타 모드</span></div>
+
+  <div class="tabs">
+    <button class="tbtn on" onclick="switchTab('rec')">추천 조합</button>
+    <button class="tbtn" onclick="switchTab('heat')">번호 인기도</button>
+    <button class="tbtn" onclick="switchTab('cmp')">비교 분석</button>
+    <button class="tbtn" onclick="switchTab('info')">모형 설명</button>
+  </div>
+
+  <!-- TAB: Recommend -->
+  <div id="tab-rec">
+    <button class="rbtn" onclick="regen()">🎲 다시 뽑기</button>
+    <div class="csel" id="csel"></div>
+    <div class="cd" id="mainCd"></div>
+    <div class="cd" id="filterCd"></div>
+    <div class="cd hidden" id="payoutCd"></div>
+    <button class="sbtn" onclick="toggleHist()">📋 지난 주 기록</button>
+    <div class="hidden" id="histSec"></div>
+  </div>
+
+  <!-- TAB: Heatmap -->
+  <div id="tab-heat" class="hidden">
+    <div class="cd">
+      <div style="font-size:13px;font-weight:700;margin-bottom:2px">번호별 인기도 히트맵</div>
+      <div style="font-size:11px;opacity:.35;margin-bottom:14px">빨간색 = 인기(피해야 함) / 초록색 = 비인기(추천)</div>
+      <div class="hmap" id="hmapGrid"></div>
+      <div class="lgd">
+        <span><span class="lgd-d" style="background:rgb(35,220,60)"></span>비인기</span>
+        <span><span class="lgd-d" style="background:rgb(220,35,60)"></span>인기</span>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="cd" style="background:rgba(239,68,68,.06);border-color:rgba(239,68,68,.12)">
+        <div style="font-size:12px;font-weight:700;color:#FCA5A5;margin-bottom:10px">인기 번호 (피해야 함)</div>
+        <div id="topPop"></div>
+      </div>
+      <div class="cd" style="background:rgba(16,185,129,.06);border-color:rgba(16,185,129,.12)">
+        <div style="font-size:12px;font-weight:700;color:#6EE7B7;margin-bottom:10px">비인기 번호 (추천)</div>
+        <div id="topUnpop"></div>
+      </div>
+    </div>
+    <div class="cd">
+      <div style="font-size:12px;font-weight:700;opacity:.6;margin-bottom:10px">인기도 편향 모델</div>
+      <div class="bgrd">
+        <div class="bcd"><div class="nm">생일 편향</div><div class="dt">1~12 +45% / 13~31 +20% / 32~45 -30%</div></div>
+        <div class="bcd"><div class="nm">행운의 숫자</div><div class="dt">7번 +35% / 3번 +15% / 8번 +10%</div></div>
+        <div class="bcd"><div class="nm">기피 숫자</div><div class="dt">44번 -20% / 4번 -15% / 13번 -10%</div></div>
+        <div class="bcd"><div class="nm">라운드넘버</div><div class="dt">5의 배수 +8%</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: Compare -->
+  <div id="tab-cmp" class="hidden">
+    <div class="cd">
+      <div style="font-size:13px;font-weight:700;opacity:.6;margin-bottom:14px">인기 조합 vs 최적화 조합</div>
+      <div style="font-size:11px;font-weight:700;color:#FCA5A5;margin-bottom:10px">❌ 사람들이 많이 고르는 조합</div>
+      <div id="cmpBad"></div>
+      <div class="divd"><div class="ln"></div><div class="tx">vs</div><div class="ln"></div></div>
+      <div style="font-size:11px;font-weight:700;color:#6EE7B7;margin-bottom:10px">✅ 이번 주 추천 조합</div>
+      <div id="cmpGood"></div>
+      <div class="hlbox">
+        <div class="bn" id="gapN"></div>
+        <div class="cp">인기 조합 대비 추천 조합의 기대 배당 배율</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: Info -->
+  <div id="tab-info" class="hidden">
+    <div class="cd">
+      <div style="font-size:14px;font-weight:800;margin-bottom:12px">📊 기본 로직: 통계 필터 + 델타</div>
+      <div class="mth">
+        <p><strong style="color:#93C5FD">1단계: 델타 시스템으로 번호 생성</strong></p>
+        <p>번호 간 차이(delta)를 1~15 범위에서 뽑아 누적합으로 번호 생성. 실제 당첨번호의 간격 분포를 자연스럽게 모사.</p>
+        <p style="margin-top:10px"><strong style="color:#93C5FD">2단계: 통계 필터로 검증</strong></p>
+        <p>실제 1~1200+ 회차 당첨번호 분석 기반 필터:</p>
+        <p>• 합계 100~175 (실제 당첨의 ~65%)</p>
+        <p>• AC값 ≥ 7 (실제 당첨의 ~50%+)</p>
+        <p>• 홀짝 비율 2:4 ~ 4:2</p>
+        <p>• 고저 비율 2:4 ~ 4:2 (기준: 23)</p>
+        <p>• 연번 0~2쌍 (실제 60~70%가 1쌍 포함)</p>
+        <p>• 끝수 겹침 최대 2개</p>
+        <p>• 최소 3개 구간 분포</p>
+      </div>
+    </div>
+    <div class="cd">
+      <div style="font-size:14px;font-weight:800;margin-bottom:12px">💰 옵션: 배당 최적화</div>
+      <div class="mth">
+        <p>토글 ON 시, 통계 필터 통과 조합 중에서 <strong style="color:#FCD34D">"사람들이 잘 안 고르는 조합"</strong>을 우선 추천.</p>
+        <p style="margin-top:6px">원리: 로또 1등 상금은 당첨자 수로 나눔. 비인기 조합으로 당첨되면 혼자 독식 가능 → 기대 배당금 ↑</p>
+        <p style="margin-top:6px">생일 편향, 행운의 숫자, 시각적 패턴 등 인간의 번호 선택 행동 편향을 6가지로 모델링하여 인기도 점수 산출.</p>
+      </div>
+    </div>
+    <div class="cd">
+      <div style="font-size:14px;font-weight:800;margin-bottom:12px;color:#EF4444">⚠️ 중요 안내</div>
+      <div class="mth">
+        <p>• 이 모형은 당첨 확률(1/8,145,060)을 높이지 <strong>않습니다</strong></p>
+        <p>• 모든 조합의 당첨 확률은 수학적으로 완전히 동일합니다</p>
+        <p>• 통계 필터는 "역사적으로 잘 나오는 패턴 범위"로 좁히는 것일 뿐, 미래를 예측하지 않습니다</p>
+        <p>• 배당 최적화만 수학적으로 의미 있음 (기대 수익 최적화)</p>
+        <p>• 로또는 오락입니다. 투자가 아닙니다.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="ftr" id="ftr"></div>
+</div>
+
+<script>
+// ===== PRNG (Mulberry32) =====
+function mb32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+// ===== Number Popularity Model =====
+function getNumPop(){
+  const s={};
+  for(let n=1;n<=45;n++){
+    let v=1.0;
+    if(n<=12) v*=1.45; else if(n<=31) v*=1.20; else v*=0.70;
+    if(n===7) v*=1.35; else if(n===3) v*=1.15; else if(n===8) v*=1.10; else if(n===9) v*=1.05; else if(n===1) v*=1.10;
+    if(n===4) v*=0.85; else if(n===13) v*=0.90; else if(n===44) v*=0.80; else if(n===43) v*=0.88;
+    if(n%5===0&&n<=40) v*=1.08;
+    if(n<=14) v*=1.05; else if(n>=36) v*=0.93;
+    s[n]=v;
+  }
+  return s;
+}
+const NP=getNumPop();
+
+function comboPop(c){
+  let ind=1;for(const n of c) ind*=NP[n];
+  let pat=1;const s=[...c].sort((a,b)=>a-b);
+  let con=0;for(let i=0;i<5;i++) if(s[i+1]-s[i]===1) con++;
+  if(con>=2) pat*=1.15; else if(con===1) pat*=1.05;
+  const df=[];for(let i=0;i<5;i++) df.push(s[i+1]-s[i]);
+  if(new Set(df).size===1) pat*=1.30;
+  const zn=[0,0,0,0,0];
+  for(const n of s){if(n<=9)zn[0]++;else if(n<=19)zn[1]++;else if(n<=29)zn[2]++;else if(n<=39)zn[3]++;else zn[4]++}
+  const sp=zn.filter(z=>z>0).length;
+  if(sp>=4) pat*=1.10; else if(sp<=2) pat*=0.80;
+  const od=c.filter(n=>n%2===1).length;
+  if(od===3) pat*=1.08; else if(od===0||od===6) pat*=0.75;
+  const tot=c.reduce((a,b)=>a+b,0);
+  if(tot>=115&&tot<=185) pat*=1.05; else if(tot<80||tot>220) pat*=0.80;
+  const ld=new Set(c.map(n=>n%10));
+  if(ld.size===6) pat*=1.05; else if(ld.size<=3) pat*=0.85;
+  const rw=new Set(c.map(n=>Math.floor((n-1)/7)));
+  const cl=new Set(c.map(n=>(n-1)%7));
+  if(rw.size<=2) pat*=1.10;if(cl.size<=2) pat*=1.10;
+  return ind*pat;
+}
+
+function acVal(c){
+  const s=[...c].sort((a,b)=>a-b);
+  const d=new Set();
+  for(let i=0;i<6;i++) for(let j=i+1;j<6;j++) d.add(Math.abs(s[i]-s[j]));
+  return d.size-5;
+}
+
+// ===== Week Info =====
+function getWk(){
+  const now=new Date();
+  const jan1=new Date(now.getFullYear(),0,1);
+  const days=Math.floor((now-jan1)/86400000);
+  const wn=Math.ceil((days+jan1.getDay()+1)/7);
+  const dy=now.getDay();const mo=dy===0?-6:1-dy;
+  const mon=new Date(now);mon.setDate(now.getDate()+mo);
+  const sun=new Date(mon);sun.setDate(mon.getDate()+6);
+  const f=d=>`${d.getMonth()+1}/${d.getDate()}`;
+  return{seed:now.getFullYear()*100+wn,year:now.getFullYear(),wn,range:`${f(mon)} ~ ${f(sun)}`,ds:`${now.getFullYear()}.${String(now.getMonth()+1).padStart(2,'0')}.${String(now.getDate()).padStart(2,'0')}`};
+}
+
+// ===== CORE: Combo Generation Engine v3 =====
+// Base: Delta system + Statistical filter
+// Option: Payout optimization scoring
+function genCombos(seed, n=5, usePayout=false){
+  const rng=mb32(seed);
+  const cands=[];
+  let attempts=0;const maxAttempts=500000;
+
+  while(cands.length<50000 && attempts<maxAttempts){
+    attempts++;
+
+    // === DELTA SYSTEM: 번호 간 차이(delta)로 생성 ===
+    // 실제 당첨번호의 delta 분포: 1~15에 집중 (평균 ~7)
+    const deltas=[];
+    for(let i=0;i<6;i++){
+      // 가중 랜덤: 1~15 중심, 간혹 더 큰 값
+      const r=rng();
+      let d;
+      if(r<0.7) d=Math.floor(rng()*10)+1;       // 1~10 (70%)
+      else if(r<0.92) d=Math.floor(rng()*5)+11;  // 11~15 (22%)
+      else d=Math.floor(rng()*10)+16;             // 16~25 (8%)
+      deltas.push(d);
+    }
+
+    // 첫 번째 번호
+    const first=Math.floor(rng()*10)+1; // 1~10
+    const combo=[first];
+    let valid=true;
+    for(let i=0;i<5;i++){
+      const next=combo[combo.length-1]+deltas[i+1];
+      if(next>45||next<1){valid=false;break;}
+      if(combo.includes(next)){valid=false;break;}
+      combo.push(next);
+    }
+    if(!valid||combo.length!==6) continue;
+    combo.sort((a,b)=>a-b);
+
+    // === STATISTICAL FILTER: 실제 당첨 통계 기반 ===
+    const total=combo.reduce((a,b)=>a+b,0);
+    
+    // 합계 100~175 (실제 당첨의 ~65%)
+    if(total<100||total>175) continue;
+
+    // AC값 >= 7 (실제 당첨의 ~50%+)
+    if(acVal(combo)<7) continue;
+
+    // 홀짝 비율 2:4 ~ 4:2
+    const odds=combo.filter(n=>n%2===1).length;
+    if(odds<2||odds>4) continue;
+
+    // 고저 비율 2:4 ~ 4:2 (기준: 23)
+    const highs=combo.filter(n=>n>=23).length;
+    if(highs<2||highs>4) continue;
+
+    // 연번 0~2쌍
+    const sorted=[...combo].sort((a,b)=>a-b);
+    let consec=0;
+    for(let i=0;i<5;i++) if(sorted[i+1]-sorted[i]===1) consec++;
+    if(consec>2) continue;
+
+    // 끝수 겹침 최대 2개
+    const lastD=combo.map(n=>n%10);
+    const ldCount={};lastD.forEach(d=>{ldCount[d]=(ldCount[d]||0)+1});
+    const maxLd=Math.max(...Object.values(ldCount));
+    if(maxLd>2) continue;
+
+    // 최소 3구간 분포
+    const zones=new Set();
+    combo.forEach(n=>{
+      if(n<=9) zones.add(0); else if(n<=19) zones.add(1);
+      else if(n<=29) zones.add(2); else if(n<=39) zones.add(3); else zones.add(4);
+    });
+    if(zones.size<3) continue;
+
+    // 통과! 점수 계산
+    const popScore=comboPop(combo);
+    cands.push({numbers:combo, popScore});
+  }
+
+  // === SORTING: 배당 최적화 여부에 따라 ===
+  if(usePayout){
+    // 인기도 낮은 순 (배당 최적화)
+    cands.sort((a,b)=>a.popScore-b.popScore);
+  } else {
+    // 기본: 적당히 섞기 (인기도 중간~하위, 너무 극단적이지 않게)
+    // 인기도 하위 30% 중에서 랜덤 선택
+    cands.sort((a,b)=>a.popScore-b.popScore);
+    const pool=cands.slice(0,Math.max(Math.floor(cands.length*0.3),n*10));
+    // 셔플
+    for(let i=pool.length-1;i>0;i--){
+      const j=Math.floor(mb32(seed+i)()*i);
+      [pool[i],pool[j]]=[pool[j],pool[i]];
+    }
+    cands.length=0;cands.push(...pool);
+  }
+
+  // 다양성 확보하며 선택
+  const sel=[];
+  for(const cd of cands){
+    if(sel.length>=n) break;
+    let overlap=false;
+    for(const s of sel){
+      if(cd.numbers.filter(n=>s.numbers.includes(n)).length>=4){overlap=true;break}
+    }
+    if(!overlap){
+      const nums=cd.numbers;
+      const od=nums.filter(n=>n%2===1).length;
+      const hi=nums.filter(n=>n>=23).length;
+      const sorted=[...nums].sort((a,b)=>a-b);
+      let con=0;for(let i=0;i<5;i++) if(sorted[i+1]-sorted[i]===1) con++;
+      sel.push({
+        rank:sel.length+1, numbers:nums,
+        popScore:Math.round(cd.popScore*10000)/10000,
+        sum:nums.reduce((a,b)=>a+b,0),
+        oe:`${od}:${6-od}`,
+        ac:acVal(nums),
+        hl:`${hi}:${6-hi}`,
+        consec:con
+      });
+    }
+  }
+  return sel;
+}
+
+// ===== State =====
+let wk=getWk();
+let rgCnt=0;
+let payoutOn=false;
+let combos=genCombos(wk.seed,5,false);
+let selIdx=0;
+let histOpen=false;
+
+const BAD=[
+  {numbers:[1,2,3,4,5,6],score:17.26,label:"연속번호"},
+  {numbers:[5,10,15,20,25,30],score:10.01,label:"5의 배수"},
+  {numbers:[3,7,14,21,28,35],score:6.27,label:"7의 배수"},
+  {numbers:[2,8,13,19,25,31],score:6.23,label:"생일 범위"},
+  {numbers:[1,7,11,22,33,44],score:2.65,label:"행운의 숫자"},
+];
+
+// ===== Render Helpers =====
+function bc(n){if(n<=10)return'y';if(n<=20)return'b';if(n<=30)return'r';if(n<=40)return'g';return'p'}
+function mkB(n,sm){return `<div class="bl ${bc(n)} ${sm?'bl-s':''}">${n}</div>`}
+function mkBs(ns,sm){return ns.map(n=>mkB(n,sm)).join('')}
+function mkBar(s,mx,cl){return `<div class="bar-t"><div class="bar-f ${cl}" style="width:${Math.min(s/mx*100,100)}%"></div></div>`}
+
+function switchTab(id){
+  ['rec','heat','cmp','info'].forEach(t=>{
+    const el=document.getElementById('tab-'+t);if(el) el.classList.toggle('hidden',t!==id);
+  });
+  document.querySelectorAll('.tbtn').forEach((b,i)=>{
+    b.classList.toggle('on',['rec','heat','cmp','info'][i]===id);
+  });
+}
+
+function selCombo(i){selIdx=i;renderRec()}
+function onToggle(){
+  payoutOn=document.getElementById('payoutToggle').checked;
+  const tag=document.getElementById('modeTag');
+  if(payoutOn){
+    tag.className='mode-tag payout';tag.textContent='💰 배당 최적화 ON';
+  }else{
+    tag.className='mode-tag base';tag.textContent='📊 통계+델타 모드';
+  }
+  rgCnt=0;
+  combos=genCombos(wk.seed,5,payoutOn);
+  selIdx=0;
+  renderRec();renderCmp();
+}
+function regen(){
+  rgCnt++;
+  combos=genCombos(wk.seed+rgCnt*7919,5,payoutOn);
+  selIdx=0;renderRec();renderCmp();renderFtr();
+}
+function toggleHist(){
+  histOpen=!histOpen;
+  const s=document.getElementById('histSec');s.classList.toggle('hidden',!histOpen);
+  if(histOpen) renderHist();
+}
+
+// ===== Renderers =====
+function renderWk(){
+  document.getElementById('wl').textContent=`${wk.year}년 ${wk.wn}주차 추천`;
+  document.getElementById('ws').textContent=wk.range;
+}
+function renderFtr(){
+  document.getElementById('ftr').textContent=`Generated ${wk.ds} · Seed:${wk.seed}${rgCnt?'+'+rgCnt:''} · v3.0 ${payoutOn?'(payout)':'(base)'}`;
+}
+
+function renderRec(){
+  document.getElementById('csel').innerHTML=combos.map((c,i)=>
+    `<button class="cbtn ${i===selIdx?'on':''}" onclick="selCombo(${i})">#${c.rank}</button>`
+  ).join('');
+
+  const c=combos[selIdx];
+  const zn=new Set();c.numbers.forEach(n=>{if(n<=9)zn.add(0);else if(n<=19)zn.add(1);else if(n<=29)zn.add(2);else if(n<=39)zn.add(3);else zn.add(4)});
+
+  document.getElementById('mainCd').innerHTML=`
+    <div class="fb" style="margin-bottom:14px">
+      <div>
+        <span class="mode-tag ${payoutOn?'payout':'base'}" style="font-size:9px">추천 #${c.rank}</span>
+      </div>
+      ${payoutOn?`<div class="sbig"><div class="sl2">인기도</div><div class="sn">${c.popScore}</div></div>`:''}
+    </div>
+    <div class="brow">${mkBs(c.numbers,false)}</div>
+    <div class="sgrid">
+      <div class="sbox"><div class="sl">합계</div><div class="sv">${c.sum}</div><div class="sd">100~175</div></div>
+      <div class="sbox"><div class="sl">홀:짝</div><div class="sv">${c.oe}</div><div class="sd">2:4~4:2</div></div>
+      <div class="sbox"><div class="sl">AC값</div><div class="sv">${c.ac}</div><div class="sd">≥7</div></div>
+      <div class="sbox"><div class="sl">고:저</div><div class="sv">${c.hl}</div><div class="sd">2:4~4:2</div></div>
+      <div class="sbox"><div class="sl">연번</div><div class="sv">${c.consec}쌍</div><div class="sd">0~2쌍</div></div>
+      <div class="sbox"><div class="sl">구간</div><div class="sv">${zn.size}개</div><div class="sd">≥3개</div></div>
+    </div>`;
+
+  // Filter pass card
+  document.getElementById('filterCd').innerHTML=`
+    <div style="font-size:12px;font-weight:700;opacity:.6;margin-bottom:10px">✅ 통계 필터 통과 항목</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px">
+      ${[
+        {l:'합계',v:c.sum>=100&&c.sum<=175,t:`${c.sum}`},
+        {l:'AC≥7',v:c.ac>=7,t:`${c.ac}`},
+        {l:'홀짝',v:true,t:c.oe},
+        {l:'고저',v:true,t:c.hl},
+        {l:'연번≤2',v:c.consec<=2,t:`${c.consec}쌍`},
+        {l:'구간≥3',v:zn.size>=3,t:`${zn.size}개`},
+      ].map(f=>`<span style="display:inline-block;padding:4px 10px;border-radius:8px;font-size:11px;font-weight:600;${
+        f.v?'background:rgba(16,185,129,.12);color:#34D399;border:1px solid rgba(16,185,129,.2)':'background:rgba(239,68,68,.12);color:#FCA5A5;border:1px solid rgba(239,68,68,.2)'
+      }">${f.l} ${f.t}</span>`).join('')}
+    </div>`;
+
+  // Payout card (only shown when toggle ON)
+  const pCd=document.getElementById('payoutCd');
+  if(payoutOn){
+    pCd.classList.remove('hidden');
+    const bestPop=combos[0].popScore;
+    pCd.innerHTML=`
+      <div style="font-size:12px;font-weight:700;opacity:.6;margin-bottom:12px">💰 배당 최적화 분석</div>
+      ${BAD.slice(0,3).map(p=>{
+        const mult=Math.round(p.score/bestPop);
+        return `<div class="ci"><div class="bm">${mkBs(p.numbers,true)}</div><div class="inf"><div class="it"><span class="tg">${p.label}</span><span class="ml">~${mult}x 기대배당</span></div>${mkBar(p.score,20,'red')}</div></div>`;
+      }).join('')}
+      <div style="font-size:10px;opacity:.2;margin-top:6px">* 인기 조합 대비 추천 조합의 기대 배당 배율</div>`;
+  }else{
+    pCd.classList.add('hidden');
+  }
+}
+
+function renderHeat(){
+  const vals=Object.values(NP);const mn=Math.min(...vals),mx=Math.max(...vals);
+  let h='';
+  for(let n=1;n<=45;n++){
+    const ratio=(NP[n]-mn)/(mx-mn);
+    const r=Math.round(220*ratio+35),g=Math.round(220*(1-ratio)+35);
+    h+=`<div class="hc" style="background:rgb(${r},${g},60);color:${ratio>.5?'#fff':'#1a1a2e'}">${n}</div>`;
+  }
+  document.getElementById('hmapGrid').innerHTML=h;
+
+  const sorted=Object.entries(NP).sort((a,b)=>b[1]-a[1]);
+  let tH='',bH='';
+  sorted.slice(0,7).forEach(([n,s])=>{tH+=`<div class="ri">${mkB(parseInt(n),true)}<div class="bw">${mkBar(s,2.1,'red')}</div><div class="sc">${s.toFixed(2)}</div></div>`});
+  sorted.slice(-7).reverse().forEach(([n,s])=>{bH+=`<div class="ri">${mkB(parseInt(n),true)}<div class="bw">${mkBar(s,2.1,'grn')}</div><div class="sc">${s.toFixed(2)}</div></div>`});
+  document.getElementById('topPop').innerHTML=tH;
+  document.getElementById('topUnpop').innerHTML=bH;
+}
+
+function renderCmp(){
+  let bH='',gH='';
+  BAD.forEach(p=>{bH+=`<div class="cr bad"><div class="bm">${mkBs(p.numbers,true)}</div><div class="mt"><span class="mn">${p.label}</span><span class="mv red">${p.score}</span></div></div>`});
+  combos.forEach(c=>{gH+=`<div class="cr good"><div class="bm">${mkBs(c.numbers,true)}</div><div class="mt"><span class="mn">#${c.rank}</span><span class="mv grn">${c.popScore}</span></div></div>`});
+  document.getElementById('cmpBad').innerHTML=bH;
+  document.getElementById('cmpGood').innerHTML=gH;
+  document.getElementById('gapN').textContent=combos[0]?Math.round(BAD[0].score/combos[0].popScore)+'x':'—';
+}
+
+function renderHist(){
+  let h='';
+  for(let w=1;w<=4;w++){
+    const cs=genCombos(wk.seed-w,5,payoutOn);
+    const pw=wk.wn-w;
+    h+=`<div class="hcd"><div class="hw">${wk.year}년 ${pw>0?pw:pw+52}주차</div>`;
+    cs.forEach(c=>{
+      h+=`<div style="margin-bottom:6px;display:flex;align-items:center;gap:6px"><span style="font-size:10px;opacity:.3;width:18px">#${c.rank}</span><div style="display:flex;gap:3px">${mkBs(c.numbers,true)}</div><span style="font-size:10px;opacity:.25;margin-left:auto">${c.sum}</span></div>`;
+    });
+    h+='</div>';
+  }
+  document.getElementById('histSec').innerHTML=h;
+}
+
+// Init
+renderWk();renderRec();renderHeat();renderCmp();renderFtr();
+</script>
+</body>
+</html>
